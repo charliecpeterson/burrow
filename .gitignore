@@ -1,0 +1,27 @@
+# Node
+node_modules/
+dist/
+.vite/
+
+# Rust / Tauri
+src-tauri/target/
+src-tauri/gen/
+
+# Logs
+*.log
+npm-debug.log*
+
+# macOS
+.DS_Store
+*.dmg
+
+# Secrets / local config
+.env
+.env.local
+*.p12
+*.cer
+
+# Editor
+.vscode/settings.json
+.idea/
+*.swp

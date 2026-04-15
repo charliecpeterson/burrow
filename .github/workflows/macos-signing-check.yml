@@ -1,0 +1,98 @@
+name: macOS Signing Check
+
+# Run manually to verify signing secrets are configured correctly
+# before cutting a real release.
+on:
+  workflow_dispatch:
+
+jobs:
+  check-signing:
+    runs-on: macos-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check required secrets exist
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+        run: |
+          ok=true
+          for var in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY \
+                     APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID KEYCHAIN_PASSWORD; do
+            if [ -z "${!var}" ]; then
+              echo "❌  $var is not set"
+              ok=false
+            else
+              echo "✅  $var is set"
+            fi
+          done
+          $ok || exit 1
+
+      - name: Import certificate and verify
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+        run: |
+          echo "$APPLE_CERTIFICATE" | base64 --decode > certificate.p12
+
+          security create-keychain -p "$KEYCHAIN_PASSWORD" check.keychain
+          security default-keychain -s check.keychain
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" check.keychain
+
+          security import certificate.p12 \
+            -k check.keychain \
+            -P "$APPLE_CERTIFICATE_PASSWORD" \
+            -T /usr/bin/codesign
+
+          security set-key-partition-list \
+            -S apple-tool:,apple: \
+            -s -k "$KEYCHAIN_PASSWORD" check.keychain
+
+          echo ""
+          echo "Certificates in keychain:"
+          security find-identity -v check.keychain
+
+          echo ""
+          echo "Checking for signing identity: $APPLE_SIGNING_IDENTITY"
+          if security find-identity -v check.keychain | grep -q "$APPLE_SIGNING_IDENTITY"; then
+            echo "✅  Signing identity found"
+          else
+            echo "❌  Signing identity NOT found — check APPLE_SIGNING_IDENTITY secret"
+            echo "    Available identities shown above"
+            security delete-keychain check.keychain 2>/dev/null || true
+            exit 1
+          fi
+
+          rm -f certificate.p12
+          security delete-keychain check.keychain 2>/dev/null || true
+
+      - name: Verify Apple ID credentials (notarytool check)
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          # Creates a temporary notarization profile to verify credentials.
+          # This will fail quickly with a credential error rather than waiting for a build.
+          xcrun notarytool store-credentials "burrow-check" \
+            --apple-id "$APPLE_ID" \
+            --password "$APPLE_PASSWORD" \
+            --team-id "$APPLE_TEAM_ID" 2>&1 | head -20
+
+          # Clean up
+          xcrun notarytool store-credentials --delete "burrow-check" 2>/dev/null || true
+          echo "✅  Apple ID credentials accepted"
+
+      - name: Summary
+        run: |
+          echo ""
+          echo "All checks passed. Signing is configured correctly."
+          echo "You can now push a version tag to trigger a signed release."

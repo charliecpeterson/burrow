@@ -1,0 +1,26 @@
+{
+  "identifier": "default",
+  "description": "Burrow default capabilities",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "shell:allow-open",
+    "shell:allow-kill",
+    "shell:allow-stdin-write",
+    {
+      "identifier": "shell:allow-spawn",
+      "allow": [
+        { "name": "claude",   "cmd": "claude",   "args": true, "sidecar": false },
+        { "name": "opencode", "cmd": "opencode", "args": true, "sidecar": false },
+        { "name": "codex",    "cmd": "codex",    "args": true, "sidecar": false },
+        { "name": "sh",       "cmd": "sh",       "args": true, "sidecar": false }
+      ]
+    },
+    {
+      "identifier": "shell:allow-execute",
+      "allow": [
+        { "name": "sh", "cmd": "sh", "args": true, "sidecar": false }
+      ]
+    }
+  ]
+}
