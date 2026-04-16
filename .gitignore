@@ -25,3 +25,4 @@ npm-debug.log*
 .vscode/settings.json
 .idea/
 *.swp
+*.zip

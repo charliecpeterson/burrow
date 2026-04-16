@@ -48,23 +48,20 @@ jobs:
       - name: Import Apple certificate
         if: matrix.platform != 'ubuntu-22.04'
         env:
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_CERT_P12_BASE64: ${{ secrets.APPLE_CERT_P12_BASE64 }}
+          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
           KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
         run: |
-          # Write certificate to file
-          echo "$APPLE_CERTIFICATE" | base64 --decode > certificate.p12
+          echo "$APPLE_CERT_P12_BASE64" | base64 --decode > certificate.p12
 
-          # Create temporary keychain
           security create-keychain -p "$KEYCHAIN_PASSWORD" build.keychain
           security default-keychain -s build.keychain
           security unlock-keychain -p "$KEYCHAIN_PASSWORD" build.keychain
           security set-keychain-settings -t 3600 -u build.keychain
 
-          # Import certificate
           security import certificate.p12 \
             -k build.keychain \
-            -P "$APPLE_CERTIFICATE_PASSWORD" \
+            -P "$APPLE_CERT_PASSWORD" \
             -T /usr/bin/codesign
 
           security set-key-partition-list \
@@ -79,9 +76,9 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # macOS signing
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          # macOS signing — secret names match charliecpeterson/orbitron
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERT_P12_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           # macOS notarization
           APPLE_ID: ${{ secrets.APPLE_ID }}
@@ -104,7 +101,6 @@ jobs:
           prerelease: false
           args: ${{ matrix.target != '' && format('--target {0}', matrix.target) || '' }}
 
-      # Clean up keychain
       - name: Remove keychain
         if: matrix.platform != 'ubuntu-22.04' && always()
         run: security delete-keychain build.keychain 2>/dev/null || true

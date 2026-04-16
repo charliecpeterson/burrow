@@ -147,7 +147,9 @@ npm run test:run
 
 ## Adding a new AI backend
 
-Edit `~/.config/burrow/models.json`:
+Edit the models config (path is OS-dependent):
+- **macOS**: `~/Library/Application Support/burrow/models.json`
+- **Linux**: `~/.config/burrow/models.json`
 ```json
 {
   "backends": [

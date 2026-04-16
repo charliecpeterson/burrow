@@ -114,7 +114,15 @@ fi
 echo ""
 dim "Setting up shell integration..."
 
-SHELL_LINE='[ -f "${HOME}/.config/burrow/burrow.bash" ] && source "${HOME}/.config/burrow/burrow.bash"'
+# Resolve the platform config dir — must match what Tauri's dirs::config_dir()
+# returns so we point at the right place regardless of OS.
+if [[ "$OS" == "Darwin" ]]; then
+  BURROW_CONFIG="${HOME}/Library/Application Support/burrow"
+else
+  BURROW_CONFIG="${XDG_CONFIG_HOME:-${HOME}/.config}/burrow"
+fi
+
+SHELL_LINE="[ -f \"${BURROW_CONFIG}/scripts/burrow.bash\" ] && source \"${BURROW_CONFIG}/scripts/burrow.bash\""
 
 add_to_rc() {
   local rc="$1"

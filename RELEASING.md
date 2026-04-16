@@ -6,22 +6,21 @@ Go to **Settings → Secrets and variables → Actions** in the GitHub repo and 
 
 | Secret | Value |
 |---|---|
-| `APPLE_CERTIFICATE` | Base64-encoded `.p12` developer certificate |
-| `APPLE_CERTIFICATE_PASSWORD` | Password for the `.p12` |
+| `APPLE_CERT_P12_BASE64` | Base64-encoded `.p12` developer certificate |
+| `APPLE_CERT_PASSWORD` | Password for the `.p12` |
 | `APPLE_SIGNING_IDENTITY` | e.g. `Developer ID Application: Charlie Peterson (XXXXXXXXXX)` |
 | `APPLE_ID` | Your Apple ID email |
 | `APPLE_PASSWORD` | App-specific password from [appleid.apple.com](https://appleid.apple.com) |
 | `APPLE_TEAM_ID` | 10-character team ID from [developer.apple.com](https://developer.apple.com/account) |
 | `KEYCHAIN_PASSWORD` | Any strong random string — used to create a temp keychain in CI |
 
-If you already have these set up in another repo (e.g. Orbitron), copy the same values.
-The secret names used here match the Tauri action defaults.
+These names match the ones used in `charliecpeterson/orbitron` — copy them from there.
 
 To export your certificate as base64:
 ```bash
 # Export from Keychain Access as .p12, then:
 base64 -i certificate.p12 | pbcopy
-# Paste into the APPLE_CERTIFICATE secret
+# Paste into the APPLE_CERT_P12_BASE64 secret
 ```
 
 ### Verify signing is configured

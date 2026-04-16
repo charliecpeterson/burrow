@@ -5,8 +5,6 @@ A lightweight, AI-aware terminal emulator for sysadmins.
 Burrow is built for people who live in the terminal — especially over SSH.
 It does a few things well and delegates everything else to tools that already exist.
 
-![Burrow screenshot placeholder](docs/screenshot.png)
-
 ## What it does
 
 - **Terminal emulator** — Tauri + xterm.js, fast, native, no Electron
@@ -63,16 +61,23 @@ claude login
 npm install -g @openai/codex
 ```
 
-Burrow auto-detects whichever is installed. Switch backends in Settings.
+Burrow auto-detects whichever is installed. To switch, set `"active"` in `~/.config/burrow/models.json` (Linux) or `~/Library/Application Support/burrow/models.json` (macOS).
 
 ## Shell integration (outside Burrow)
 
 To use `?` and `burrow` commands in any terminal:
 
 ```bash
-# Add to ~/.bashrc or ~/.zshrc
-[ -f ~/.config/burrow/scripts/burrow.bash ] && source ~/.config/burrow/scripts/burrow.bash
+# macOS — add to ~/.zshrc or ~/.bash_profile
+[ -f "$HOME/Library/Application Support/burrow/scripts/burrow.bash" ] && \
+  source "$HOME/Library/Application Support/burrow/scripts/burrow.bash"
+
+# Linux — add to ~/.bashrc or ~/.zshrc
+[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/burrow/scripts/burrow.bash" ] && \
+  source "${XDG_CONFIG_HOME:-$HOME/.config}/burrow/scripts/burrow.bash"
 ```
+
+The install script adds this automatically. On a fresh install you just need to restart your shell.
 
 Then:
 
